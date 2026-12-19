@@ -1,0 +1,147 @@
+# TEMPLATE camera-specific spatial configuration (1280x720 example 4-way intersection).
+# Calibrate coordinates separately for each fixed camera view using scripts/define_zones.py
+# or by updating the polygon vertices to match the actual video frame pixels.
+
+camera_id: "sample_cam"
+frame_width: 1280
+frame_height: 720
+
+# Optional overall intersection ROI (vehicles outside are marked in_roi=False)
+roi_polygon:
+  - [120, 60]
+  - [1160, 60]
+  - [1160, 680]
+  - [120, 680]
+
+# Entry zones: where vehicles enter the intersection.
+# expected_direction is [dx, dy] in image coordinates (+x right, +y down).
+entry_zones:
+  - id: "N_entry"
+    role: "entry"
+    lane_id: "N_in"
+    approach: "north"
+    expected_direction: [0, 1]
+    points:
+      - [420, 80]
+      - [620, 80]
+      - [620, 210]
+      - [420, 210]
+
+  - id: "S_entry"
+    role: "entry"
+    lane_id: "S_in"
+    approach: "south"
+    expected_direction: [0, -1]
+    points:
+      - [660, 520]
+      - [860, 520]
+      - [860, 660]
+      - [660, 660]
+
+  - id: "E_entry"
+    role: "entry"
+    lane_id: "E_in"
+    approach: "east"
+    expected_direction: [-1, 0]
+    points:
+      - [980, 220]
+      - [1140, 220]
+      - [1140, 350]
+      - [980, 350]
+
+  - id: "W_entry"
+    role: "entry"
+    lane_id: "W_in"
+    approach: "west"
+    expected_direction: [1, 0]
+    points:
+      - [140, 370]
+      - [300, 370]
+      - [300, 500]
+      - [140, 500]
+
+# Exit zones: where vehicles leave the intersection.
+exit_zones:
+  - id: "N_exit"
+    role: "exit"
+    lane_id: "N_out"
+    approach: "north"
+    expected_direction: [0, -1]
+    points:
+      - [660, 80]
+      - [860, 80]
+      - [860, 210]
+      - [660, 210]
+
+  - id: "S_exit"
+    role: "exit"
+    lane_id: "S_out"
+    approach: "south"
+    expected_direction: [0, 1]
+    points:
+      - [420, 520]
+      - [620, 520]
+      - [620, 660]
+      - [420, 660]
+
+  - id: "E_exit"
+    role: "exit"
+    lane_id: "E_out"
+    approach: "east"
+    expected_direction: [1, 0]
+    points:
+      - [980, 370]
+      - [1140, 370]
+      - [1140, 500]
+      - [980, 500]
+
+  - id: "W_exit"
+    role: "exit"
+    lane_id: "W_out"
+    approach: "west"
+    expected_direction: [-1, 0]
+    points:
+      - [140, 220]
+      - [300, 220]
+      - [300, 350]
+      - [140, 350]
+
+# Optional interior lane polygons (useful for per-frame lane tagging and wrong-way checks)
+lane_regions: []
+
+# Camera-specific allowed movements (entry_lane -> exit_lane).
+# Pairs not listed here are classified geometrically and flagged as disallowed_movement
+# when flag_disallowed_movements is true.
+allowed_movements:
+  # From North (driving south / downward)
+  - {id: "N_straight", entry_lane: "N_in", exit_lane: "S_out", movement_type: "straight", allowed: true}
+  - {id: "N_right",    entry_lane: "N_in", exit_lane: "W_out", movement_type: "right",    allowed: true}
+  - {id: "N_left",     entry_lane: "N_in", exit_lane: "E_out", movement_type: "left",     allowed: true}
+
+  # From South (driving north / upward)
+  - {id: "S_straight", entry_lane: "S_in", exit_lane: "N_out", movement_type: "straight", allowed: true}
+  - {id: "S_right",    entry_lane: "S_in", exit_lane: "E_out", movement_type: "right",    allowed: true}
+  - {id: "S_left",     entry_lane: "S_in", exit_lane: "W_out", movement_type: "left",     allowed: true}
+
+  # From East (driving west / leftward)
+  - {id: "E_straight", entry_lane: "E_in", exit_lane: "W_out", movement_type: "straight", allowed: true}
+  - {id: "E_right",    entry_lane: "E_in", exit_lane: "N_out", movement_type: "right",    allowed: true}
+  - {id: "E_left",     entry_lane: "E_in", exit_lane: "S_out", movement_type: "left",     allowed: true}
+
+  # From West (driving east / rightward)
+  - {id: "W_straight", entry_lane: "W_in", exit_lane: "E_out", movement_type: "straight", allowed: true}
+  - {id: "W_right",    entry_lane: "W_in", exit_lane: "S_out", movement_type: "right",    allowed: true}
+  - {id: "W_left",     entry_lane: "W_in", exit_lane: "N_out", movement_type: "left",     allowed: true}
+
+rules:
+  min_track_points: 5
+  min_displacement_px: 30.0
+  min_zone_hits: 2
+  heading_window: 5
+  use_bottom_center: true
+  straight_angle_threshold_deg: 30.0
+  wrong_way_angle_threshold_deg: 120.0
+  min_heading_points_for_wrong_way: 4
+  flag_disallowed_movements: true
+  flag_u_turn: true
+  flag_wrong_way: true
