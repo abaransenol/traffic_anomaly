@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Data & Video Outputs (large binary files)
+data/
+outputs/
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Model Weights
+*.pt
+*.onnx
+*.engine
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

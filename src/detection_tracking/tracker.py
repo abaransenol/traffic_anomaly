@@ -1,0 +1,168 @@
+"""Vehicle detection and tracking pipeline using YOLO11n and ByteTrack."""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional
+
+import cv2
+import pandas as pd
+import yaml
+from ultralytics import YOLO
+
+from .schemas import COCO_VEHICLE_CLASSES, TRACK_COLUMNS
+
+
+@dataclass
+class TrackingConfig:
+    """Configuration for YOLO11n + ByteTrack vehicle tracking."""
+
+    model_weights: str = "yolo11n.pt"
+    tracker_config: str = "bytetrack.yaml"
+    vehicle_class_ids: list[int] = field(default_factory=lambda: [2, 3, 5, 7])
+    conf_threshold: float = 0.25
+    iou_threshold: float = 0.45
+    imgsz: int = 640
+    device: Optional[str] = None
+    save_annotated_video: bool = False
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> "TrackingConfig":
+        """Load tracking configuration from a YAML file."""
+        with open(path, "r", encoding="utf-8") as f:
+            raw = yaml.safe_load(f) or {}
+        return cls(**{k: v for k, v in raw.items() if k in cls.__dataclass_fields__})
+
+
+@dataclass
+class TrackingResult:
+    """Container for tracking outputs and runtime performance metrics."""
+
+    tracks_df: pd.DataFrame
+    processing_fps: float
+    total_frames: int
+    video_fps: float
+    output_video_path: Optional[Path] = None
+
+
+class VehicleTracker:
+    """Runs YOLO11n detection and ByteTrack multi-object tracking on traffic videos."""
+
+    def __init__(self, config: TrackingConfig) -> None:
+        self.config = config
+        self.model = YOLO(config.model_weights)
+
+    def process_video(
+        self,
+        video_path: str | Path,
+        output_video_path: Optional[str | Path] = None,
+        max_frames: Optional[int] = None,
+    ) -> TrackingResult:
+        """Process a video file and return vehicle tracks and processing FPS."""
+        video_path = Path(video_path)
+        if not video_path.exists():
+            raise FileNotFoundError(f"Video file not found: {video_path}")
+
+        cap = cv2.VideoCapture(str(video_path))
+        if not cap.isOpened():
+            raise RuntimeError(f"Failed to open video: {video_path}")
+
+        video_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+        writer: Optional[cv2.VideoWriter] = None
+        resolved_out_video: Optional[Path] = None
+        if self.config.save_annotated_video or output_video_path is not None:
+            resolved_out_video = (
+                Path(output_video_path)
+                if output_video_path is not None
+                else Path("outputs/videos") / f"{video_path.stem}_tracked.mp4"
+            )
+            resolved_out_video.parent.mkdir(parents=True, exist_ok=True)
+            fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+            writer = cv2.VideoWriter(str(resolved_out_video), fourcc, video_fps, (width, height))
+
+        records: list[dict] = []
+        frame_id = 0
+        start_time = time.perf_counter()
+
+        try:
+            while True:
+                if max_frames is not None and frame_id >= max_frames:
+                    break
+
+                ok, frame = cap.read()
+                if not ok:
+                    break
+
+                results = self.model.track(
+                    source=frame,
+                    persist=True,
+                    tracker=self.config.tracker_config,
+                    classes=self.config.vehicle_class_ids,
+                    conf=self.config.conf_threshold,
+                    iou=self.config.iou_threshold,
+                    imgsz=self.config.imgsz,
+                    device=self.config.device,
+                    verbose=False,
+                )
+
+                result = results[0]
+                timestamp_sec = frame_id / video_fps
+
+                if result.boxes is not None and result.boxes.id is not None:
+                    boxes_xyxy = result.boxes.xyxy.cpu().numpy()
+                    track_ids = result.boxes.id.int().cpu().tolist()
+                    class_ids = result.boxes.cls.int().cpu().tolist()
+                    confs = result.boxes.conf.cpu().tolist()
+
+                    for box, track_id, cls_id, conf in zip(boxes_xyxy, track_ids, class_ids, confs):
+                        x1, y1, x2, y2 = (float(v) for v in box)
+                        cx = (x1 + x2) / 2.0
+                        cy = (y1 + y2) / 2.0
+                        bx = cx
+                        by = y2  # Bottom-center aligns better with road lane polygons
+
+                        records.append(
+                            {
+                                "frame_id": frame_id,
+                                "timestamp_sec": round(timestamp_sec, 4),
+                                "track_id": int(track_id),
+                                "class_id": int(cls_id),
+                                "class_name": COCO_VEHICLE_CLASSES.get(int(cls_id), str(cls_id)),
+                                "confidence": round(float(conf), 4),
+                                "x1": round(x1, 2),
+                                "y1": round(y1, 2),
+                                "x2": round(x2, 2),
+                                "y2": round(y2, 2),
+                                "cx": round(cx, 2),
+                                "cy": round(cy, 2),
+                                "bx": round(bx, 2),
+                                "by": round(by, 2),
+                            }
+                        )
+
+                if writer is not None:
+                    annotated = result.plot()
+                    writer.write(annotated)
+
+                frame_id += 1
+        finally:
+            cap.release()
+            if writer is not None:
+                writer.release()
+
+        elapsed = max(time.perf_counter() - start_time, 1e-6)
+        processing_fps = frame_id / elapsed
+        tracks_df = pd.DataFrame.from_records(records, columns=TRACK_COLUMNS)
+
+        return TrackingResult(
+            tracks_df=tracks_df,
+            processing_fps=processing_fps,
+            total_frames=frame_id,
+            video_fps=video_fps,
+            output_video_path=resolved_out_video,
+        )

@@ -1,0 +1,13 @@
+# YOLO11n + ByteTrack default configuration for vehicle detection and tracking
+model_weights: "yolo11n.pt"
+tracker_config: "bytetrack.yaml"
+
+# COCO vehicle class IDs: 2=car, 3=motorcycle, 5=bus, 7=truck
+vehicle_class_ids: [2, 3, 5, 7]
+
+conf_threshold: 0.25
+iou_threshold: 0.45
+imgsz: 640
+device: null  # null for auto-selection (cuda if available, else cpu), or "cpu" / "0"
+
+save_annotated_video: false
