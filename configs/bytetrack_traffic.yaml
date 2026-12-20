@@ -1,0 +1,14 @@
+# Custom ByteTrack configuration tuned for fixed-CCTV intersection traffic
+tracker_type: bytetrack
+
+# Confidence thresholds for two-stage association
+track_high_thresh: 0.45
+track_low_thresh: 0.10
+new_track_thresh: 0.55
+
+# Higher buffer (in frames) helps preserve vehicle IDs across brief occlusions
+track_buffer: 60
+
+# IoU matching threshold (lower = more permissive matching, higher = stricter)
+match_thresh: 0.80
+fuse_score: true

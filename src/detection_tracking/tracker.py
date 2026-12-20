@@ -26,6 +26,7 @@ class TrackingConfig:
     iou_threshold: float = 0.45
     imgsz: int = 640
     device: Optional[str] = None
+    min_track_length: int = 1
     save_annotated_video: bool = False
 
     @classmethod
@@ -44,7 +45,17 @@ class TrackingResult:
     processing_fps: float
     total_frames: int
     video_fps: float
+    raw_track_count: int = 0
     output_video_path: Optional[Path] = None
+
+
+def filter_short_tracks(tracks_df: pd.DataFrame, min_track_length: int) -> pd.DataFrame:
+    """Drop tracks that appear in fewer than min_track_length frames."""
+    if tracks_df.empty or min_track_length <= 1:
+        return tracks_df
+
+    track_counts = tracks_df.groupby("track_id")["frame_id"].transform("count")
+    return tracks_df[track_counts >= min_track_length].reset_index(drop=True)
 
 
 class VehicleTracker:
@@ -53,6 +64,12 @@ class VehicleTracker:
     def __init__(self, config: TrackingConfig) -> None:
         self.config = config
         self.model = YOLO(config.model_weights)
+
+    def _resolve_tracker_config(self) -> str:
+        tracker_path = Path(self.config.tracker_config)
+        if tracker_path.exists():
+            return str(tracker_path.resolve())
+        return self.config.tracker_config
 
     def process_video(
         self,
@@ -68,6 +85,10 @@ class VehicleTracker:
         cap = cv2.VideoCapture(str(video_path))
         if not cap.isOpened():
             raise RuntimeError(f"Failed to open video: {video_path}")
+
+        # Reset Ultralytics predictor/tracker state so each video starts cleanly
+        self.model.predictor = None
+        tracker_cfg = self._resolve_tracker_config()
 
         video_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
         width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
@@ -101,7 +122,7 @@ class VehicleTracker:
                 results = self.model.track(
                     source=frame,
                     persist=True,
-                    tracker=self.config.tracker_config,
+                    tracker=tracker_cfg,
                     classes=self.config.vehicle_class_ids,
                     conf=self.config.conf_threshold,
                     iou=self.config.iou_threshold,
@@ -157,12 +178,15 @@ class VehicleTracker:
 
         elapsed = max(time.perf_counter() - start_time, 1e-6)
         processing_fps = frame_id / elapsed
-        tracks_df = pd.DataFrame.from_records(records, columns=TRACK_COLUMNS)
+        raw_df = pd.DataFrame.from_records(records, columns=TRACK_COLUMNS)
+        raw_track_count = int(raw_df["track_id"].nunique()) if not raw_df.empty else 0
+        tracks_df = filter_short_tracks(raw_df, self.config.min_track_length)
 
         return TrackingResult(
             tracks_df=tracks_df,
             processing_fps=processing_fps,
             total_frames=frame_id,
             video_fps=video_fps,
+            raw_track_count=raw_track_count,
             output_video_path=resolved_out_video,
         )
