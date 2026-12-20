@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -29,6 +30,12 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=None,
         help="Path to save extracted tracks CSV (defaults to outputs/tracks/<video_stem>.csv).",
+    )
+    parser.add_argument(
+        "--output-meta",
+        type=Path,
+        default=None,
+        help="Path to save video metadata JSON (defaults to outputs/metadata/<video_stem>.json).",
     )
     parser.add_argument(
         "--save-video",
@@ -71,10 +78,23 @@ def main() -> None:
     output_csv.parent.mkdir(parents=True, exist_ok=True)
     result.tracks_df.to_csv(output_csv, index=False)
 
-    unique_tracks = result.tracks_df["track_id"].nunique() if not result.tracks_df.empty else 0
+    output_meta = (
+        args.output_meta
+        if args.output_meta is not None
+        else PROJECT_ROOT / "outputs" / "metadata" / f"{args.video.stem}.json"
+    )
+    output_meta.parent.mkdir(parents=True, exist_ok=True)
+    metadata = result.to_metadata_dict(args.video)
+    with open(output_meta, "w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2)
+
     print(f"Processed {result.total_frames} frames at {result.processing_fps:.2f} FPS")
-    print(f"Detected {len(result.tracks_df)} box records across {unique_tracks} unique vehicle IDs")
+    print(
+        f"Detected {metadata['detections']} box records across "
+        f"{metadata['filtered_tracks']} unique vehicle IDs (raw: {metadata['raw_tracks']})"
+    )
     print(f"Saved tracks CSV to: {output_csv}")
+    print(f"Saved metadata JSON to: {output_meta}")
     if result.output_video_path is not None:
         print(f"Saved annotated video to: {result.output_video_path}")
 

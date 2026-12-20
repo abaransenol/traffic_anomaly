@@ -45,8 +45,31 @@ class TrackingResult:
     processing_fps: float
     total_frames: int
     video_fps: float
+    width: int = 0
+    height: int = 0
     raw_track_count: int = 0
     output_video_path: Optional[Path] = None
+
+    def to_metadata_dict(self, video_path: str | Path) -> dict:
+        """Build a JSON-serializable metadata summary for downstream modules."""
+        vpath = Path(video_path)
+        filtered_tracks = (
+            int(self.tracks_df["track_id"].nunique()) if not self.tracks_df.empty else 0
+        )
+        duration_sec = self.total_frames / self.video_fps if self.video_fps > 0 else 0.0
+        return {
+            "video_name": vpath.name,
+            "video_path": str(vpath),
+            "width": int(self.width),
+            "height": int(self.height),
+            "video_fps": round(float(self.video_fps), 3),
+            "total_frames": int(self.total_frames),
+            "duration_sec": round(float(duration_sec), 3),
+            "processing_fps": round(float(self.processing_fps), 2),
+            "detections": int(len(self.tracks_df)),
+            "raw_tracks": int(self.raw_track_count),
+            "filtered_tracks": filtered_tracks,
+        }
 
 
 def filter_short_tracks(tracks_df: pd.DataFrame, min_track_length: int) -> pd.DataFrame:
@@ -187,6 +210,8 @@ class VehicleTracker:
             processing_fps=processing_fps,
             total_frames=frame_id,
             video_fps=video_fps,
+            width=width,
+            height=height,
             raw_track_count=raw_track_count,
             output_video_path=resolved_out_video,
         )
