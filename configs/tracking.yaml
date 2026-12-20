@@ -5,9 +5,9 @@ tracker_config: "configs/bytetrack_traffic.yaml"
 # COCO vehicle class IDs: 2=car, 3=motorcycle, 5=bus, 7=truck
 vehicle_class_ids: [2, 3, 5, 7]
 
-conf_threshold: 0.25
+conf_threshold: 0.35
 iou_threshold: 0.45
-imgsz: 640
+imgsz: 1280
 device: null  # null for auto-selection (cuda if available, else cpu), or "cpu" / "0"
 
 # Drop noisy tracks shorter than N frames (set to 1 to disable filtering)
