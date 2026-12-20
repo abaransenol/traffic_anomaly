@@ -1,0 +1,134 @@
+# Camera-specific spatial configuration for AI City Challenge 2021 Track 1 — cam_6
+# Frame size: 1280 x 960 (four-leg signalized intersection, fisheye camera)
+# Also applies to cam_6_snow.mp4
+
+camera_id: "cam_6"
+frame_width: 1280
+frame_height: 960
+
+roi_polygon:
+  - [1, 265]
+  - [496, 127]
+  - [793, 162]
+  - [1278, 453]
+  - [1279, 957]
+  - [0, 956]
+
+entry_zones:
+  - id: "NW_entry"
+    role: "entry"
+    lane_id: "NW_in"
+    approach: "NW"
+    expected_direction: [0.80, 0.60]
+    points:
+      - [60, 230]
+      - [275, 175]
+      - [315, 240]
+      - [100, 305]
+
+  - id: "NE_entry"
+    role: "entry"
+    lane_id: "NE_in"
+    approach: "NE"
+    expected_direction: [-0.96, 0.28]
+    points:
+      - [670, 180]
+      - [960, 215]
+      - [950, 290]
+      - [660, 255]
+
+  - id: "SE_entry"
+    role: "entry"
+    lane_id: "SE_in"
+    approach: "SE"
+    expected_direction: [-0.82, -0.57]
+    points:
+      - [960, 565]
+      - [1270, 515]
+      - [1275, 815]
+      - [1020, 810]
+
+  - id: "SW_entry"
+    role: "entry"
+    lane_id: "SW_in"
+    approach: "SW"
+    expected_direction: [0.92, -0.39]
+    points:
+      - [0, 445]
+      - [230, 450]
+      - [260, 740]
+      - [0, 740]
+
+exit_zones:
+  - id: "NW_exit"
+    role: "exit"
+    lane_id: "NW_out"
+    approach: "NW"
+    expected_direction: [-0.94, -0.34]
+    points:
+      - [350, 145]
+      - [620, 140]
+      - [620, 215]
+      - [360, 225]
+
+  - id: "NE_exit"
+    role: "exit"
+    lane_id: "NE_out"
+    approach: "NE"
+    expected_direction: [0.88, -0.47]
+    points:
+      - [975, 290]
+      - [1260, 395]
+      - [1200, 495]
+      - [940, 385]
+
+  - id: "SE_exit"
+    role: "exit"
+    lane_id: "SE_out"
+    approach: "SE"
+    expected_direction: [0.85, 0.53]
+    points:
+      - [380, 660]
+      - [820, 660]
+      - [860, 950]
+      - [420, 950]
+
+  - id: "SW_exit"
+    role: "exit"
+    lane_id: "SW_out"
+    approach: "SW"
+    expected_direction: [-0.85, 0.53]
+    points:
+      - [0, 312]
+      - [200, 312]
+      - [200, 425]
+      - [0, 425]
+
+lane_regions: []
+
+allowed_movements:
+  - {id: "1",  entry_lane: "NW_in", exit_lane: "SW_out", movement_type: "right",    allowed: true}
+  - {id: "2",  entry_lane: "NW_in", exit_lane: "SE_out", movement_type: "straight", allowed: true}
+  - {id: "3",  entry_lane: "NW_in", exit_lane: "NE_out", movement_type: "left",     allowed: true}
+  - {id: "4",  entry_lane: "NE_in", exit_lane: "NW_out", movement_type: "right",    allowed: true}
+  - {id: "5",  entry_lane: "NE_in", exit_lane: "SW_out", movement_type: "straight", allowed: true}
+  - {id: "6",  entry_lane: "NE_in", exit_lane: "SE_out", movement_type: "left",     allowed: true}
+  - {id: "7",  entry_lane: "SE_in", exit_lane: "NE_out", movement_type: "right",    allowed: true}
+  - {id: "8",  entry_lane: "SE_in", exit_lane: "NW_out", movement_type: "straight", allowed: true}
+  - {id: "9",  entry_lane: "SE_in", exit_lane: "SW_out", movement_type: "left",     allowed: true}
+  - {id: "10", entry_lane: "SW_in", exit_lane: "SE_out", movement_type: "right",    allowed: true}
+  - {id: "11", entry_lane: "SW_in", exit_lane: "NE_out", movement_type: "straight", allowed: true}
+  - {id: "12", entry_lane: "SW_in", exit_lane: "NW_out", movement_type: "left",     allowed: true}
+
+rules:
+  min_track_points: 5
+  min_displacement_px: 30.0
+  min_zone_hits: 2
+  heading_window: 5
+  use_bottom_center: true
+  straight_angle_threshold_deg: 30.0
+  wrong_way_angle_threshold_deg: 120.0
+  min_heading_points_for_wrong_way: 4
+  flag_disallowed_movements: true
+  flag_u_turn: true
+  flag_wrong_way: true

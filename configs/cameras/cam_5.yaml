@@ -1,0 +1,150 @@
+# Camera-specific spatial configuration for AI City Challenge 2021 Track 1 — cam_5
+# Frame size: 1280 x 960 @ 10 FPS (fisheye 4-leg signalized intersection)
+# ROI vertices taken from data/track1/ROIs/cam_5.txt
+# Movement IDs match data/track1/movement_description/cam_5.txt and cam_5.jpg
+
+camera_id: "cam_5"
+frame_width: 1280
+frame_height: 960
+
+roi_polygon:
+  - [1, 277]
+  - [450, 99]
+  - [599, 96]
+  - [1172, 280]
+  - [960, 955]
+  - [0, 956]
+
+entry_zones:
+  # Top-left incoming (movements 1, 2, 3)
+  - id: "NW_entry"
+    role: "entry"
+    lane_id: "NW_in"
+    approach: "NW"
+    expected_direction: [0.85, 0.53]
+    points:
+      - [10, 285]
+      - [235, 195]
+      - [265, 255]
+      - [55, 355]
+
+  # Top-right incoming (movements 4, 5, 6)
+  - id: "NE_entry"
+    role: "entry"
+    lane_id: "NE_in"
+    approach: "NE"
+    expected_direction: [-0.88, 0.47]
+    points:
+      - [500, 95]
+      - [760, 140]
+      - [735, 200]
+      - [485, 165]
+
+  # Bottom-right incoming (movements 7, 8, 9)
+  - id: "SE_entry"
+    role: "entry"
+    lane_id: "SE_in"
+    approach: "SE"
+    expected_direction: [-0.86, -0.51]
+    points:
+      - [820, 505]
+      - [960, 355]
+      - [1105, 425]
+      - [980, 600]
+
+  # Bottom-left incoming (movements 10, 11, 12)
+  - id: "SW_entry"
+    role: "entry"
+    lane_id: "SW_in"
+    approach: "SW"
+    expected_direction: [0.86, -0.51]
+    points:
+      - [0, 540]
+      - [190, 590]
+      - [240, 955]
+      - [0, 955]
+
+exit_zones:
+  # Top-left outgoing (movements 4, 8, 12)
+  - id: "NW_exit"
+    role: "exit"
+    lane_id: "NW_out"
+    approach: "NW"
+    expected_direction: [-0.90, -0.44]
+    points:
+      - [245, 160]
+      - [455, 100]
+      - [476, 152]
+      - [290, 215]
+
+  # Top-right outgoing (movements 3, 7, 11)
+  - id: "NE_exit"
+    role: "exit"
+    lane_id: "NE_out"
+    approach: "NE"
+    expected_direction: [0.86, -0.51]
+    points:
+      - [760, 155]
+      - [1080, 235]
+      - [1015, 325]
+      - [735, 245]
+
+  # Bottom-right outgoing (movements 2, 6, 10)
+  - id: "SE_exit"
+    role: "exit"
+    lane_id: "SE_out"
+    approach: "SE"
+    expected_direction: [0.86, 0.51]
+    points:
+      - [600, 680]
+      - [960, 620]
+      - [975, 955]
+      - [600, 955]
+
+  # Bottom-left outgoing (movements 1, 5, 9)
+  - id: "SW_exit"
+    role: "exit"
+    lane_id: "SW_out"
+    approach: "SW"
+    expected_direction: [-0.86, 0.51]
+    points:
+      - [0, 385]
+      - [200, 292]
+      - [175, 455]
+      - [0, 465]
+
+lane_regions: []
+
+allowed_movements:
+  # From NW (top-left)
+  - {id: "1",  entry_lane: "NW_in", exit_lane: "SW_out", movement_type: "right",    allowed: true}
+  - {id: "2",  entry_lane: "NW_in", exit_lane: "SE_out", movement_type: "straight", allowed: true}
+  - {id: "3",  entry_lane: "NW_in", exit_lane: "NE_out", movement_type: "left",     allowed: true}
+
+  # From NE (top-right)
+  - {id: "4",  entry_lane: "NE_in", exit_lane: "NW_out", movement_type: "right",    allowed: true}
+  - {id: "5",  entry_lane: "NE_in", exit_lane: "SW_out", movement_type: "straight", allowed: true}
+  - {id: "6",  entry_lane: "NE_in", exit_lane: "SE_out", movement_type: "left",     allowed: true}
+
+  # From SE (bottom-right)
+  - {id: "7",  entry_lane: "SE_in", exit_lane: "NE_out", movement_type: "right",    allowed: true}
+  - {id: "8",  entry_lane: "SE_in", exit_lane: "NW_out", movement_type: "straight", allowed: true}
+  - {id: "9",  entry_lane: "SE_in", exit_lane: "SW_out", movement_type: "left",     allowed: true}
+
+  # From SW (bottom-left)
+  - {id: "10", entry_lane: "SW_in", exit_lane: "SE_out", movement_type: "right",    allowed: true}
+  - {id: "11", entry_lane: "SW_in", exit_lane: "NE_out", movement_type: "straight", allowed: true}
+  - {id: "12", entry_lane: "SW_in", exit_lane: "NW_out", movement_type: "left",     allowed: true}
+
+rules:
+  min_track_points: 5
+  min_displacement_px: 30.0
+  min_zone_hits: 2
+  heading_window: 5
+  use_bottom_center: true
+  straight_angle_threshold_deg: 30.0
+  wrong_way_angle_threshold_deg: 120.0
+  min_heading_points_for_wrong_way: 4
+  flag_disallowed_movements: true
+  flag_u_turn: true
+  flag_wrong_way: true

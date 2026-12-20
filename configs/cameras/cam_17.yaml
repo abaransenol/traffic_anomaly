@@ -1,0 +1,81 @@
+# Camera-specific spatial configuration for AI City Challenge 2021 Track 1 — cam_17
+# Frame size: 1920 x 1080 (city street with on-street parking)
+
+camera_id: "cam_17"
+frame_width: 1920
+frame_height: 1080
+
+roi_polygon:
+  - [0, 224]
+  - [1916, 222]
+  - [1916, 1076]
+  - [2, 1072]
+
+entry_zones:
+  # Movement 1: top-left -> bottom-center
+  - id: "NW_entry"
+    role: "entry"
+    lane_id: "NW_in"
+    approach: "NW"
+    expected_direction: [0.50, 0.87]
+    points:
+      - [520, 230]
+      - [880, 230]
+      - [940, 410]
+      - [580, 410]
+
+  # Movement 2: right -> top-center
+  - id: "SE_entry"
+    role: "entry"
+    lane_id: "SE_in"
+    approach: "SE"
+    expected_direction: [-0.82, -0.57]
+    points:
+      - [1420, 520]
+      - [1900, 520]
+      - [1900, 860]
+      - [1420, 820]
+
+exit_zones:
+  # Movement 1 exit (bottom center)
+  - id: "S_exit"
+    role: "exit"
+    lane_id: "S_out"
+    approach: "S"
+    expected_direction: [0.50, 0.87]
+    points:
+      - [760, 740]
+      - [1360, 740]
+      - [1400, 1060]
+      - [800, 1060]
+
+  # Movement 2 exit (top center)
+  - id: "N_exit"
+    role: "exit"
+    lane_id: "N_out"
+    approach: "N"
+    expected_direction: [-0.82, -0.57]
+    points:
+      - [920, 230]
+      - [1320, 230]
+      - [1360, 410]
+      - [960, 410]
+
+lane_regions: []
+
+allowed_movements:
+  - {id: "1", entry_lane: "NW_in", exit_lane: "S_out", movement_type: "straight", allowed: true}
+  - {id: "2", entry_lane: "SE_in", exit_lane: "N_out", movement_type: "straight", allowed: true}
+
+rules:
+  min_track_points: 5
+  min_displacement_px: 35.0
+  min_zone_hits: 2
+  heading_window: 5
+  use_bottom_center: true
+  straight_angle_threshold_deg: 30.0
+  wrong_way_angle_threshold_deg: 120.0
+  min_heading_points_for_wrong_way: 4
+  flag_disallowed_movements: true
+  flag_u_turn: true
+  flag_wrong_way: true
