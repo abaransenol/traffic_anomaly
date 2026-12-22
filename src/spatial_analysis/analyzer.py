@@ -289,12 +289,12 @@ class SpatialMovementAnalyzer:
             wrong_way_entry = True
 
         # Derive entry_lane / exit_lane from explicit zones first, else lane_regions
-        if entry_zone is not None:
+        if entry_zone is not None and entry_zone in self._entry_by_id:
             entry_lane = self._entry_by_id[entry_zone].effective_lane_id
         else:
             entry_lane, _ = _first_persistent_hit(lane_ids_seq, rules.min_zone_hits)
 
-        if exit_zone is not None:
+        if exit_zone is not None and exit_zone in self._exit_by_id:
             exit_lane = self._exit_by_id[exit_zone].effective_lane_id
         else:
             exit_lane, _ = _last_persistent_hit(
