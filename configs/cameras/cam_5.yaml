@@ -59,10 +59,10 @@ entry_zones:
     approach: "SW"
     expected_direction: [0.86, -0.51]
     points:
-      - [0, 540]
-      - [190, 590]
-      - [240, 955]
-      - [0, 955]
+      - [0, 465]
+      - [335, 465]
+      - [350, 960]
+      - [0, 960]
 
 exit_zones:
   # Top-left outgoing (movements 4, 8, 12)
@@ -96,10 +96,10 @@ exit_zones:
     approach: "SE"
     expected_direction: [0.86, 0.51]
     points:
-      - [600, 680]
-      - [960, 620]
-      - [975, 955]
-      - [600, 955]
+      - [540, 650]
+      - [980, 600]
+      - [1000, 960]
+      - [540, 960]
 
   # Bottom-left outgoing (movements 1, 5, 9)
   - id: "SW_exit"
@@ -108,10 +108,10 @@ exit_zones:
     approach: "SW"
     expected_direction: [-0.86, 0.51]
     points:
-      - [0, 385]
-      - [200, 292]
-      - [175, 455]
-      - [0, 465]
+      - [0, 295]
+      - [230, 270]
+      - [200, 455]
+      - [0, 460]
 
 lane_regions: []
 

@@ -45,10 +45,10 @@ entry_zones:
     approach: "SW"
     expected_direction: [0.95, -0.31]
     points:
-      - [5, 500]
-      - [360, 480]
-      - [380, 800]
-      - [5, 810]
+      - [5, 575]
+      - [370, 565]
+      - [390, 820]
+      - [5, 830]
 
 exit_zones:
   # Top-right outgoing driving up-right (movements 3, 6)

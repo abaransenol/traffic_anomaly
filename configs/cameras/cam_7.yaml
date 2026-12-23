@@ -57,10 +57,10 @@ entry_zones:
     approach: "W"
     expected_direction: [0.98, 0.18]
     points:
-      - [90, 465]
-      - [295, 470]
-      - [295, 550]
-      - [90, 545]
+      - [40, 504]
+      - [300, 508]
+      - [300, 565]
+      - [40, 560]
 
 exit_zones:
   # Right side road outbound (movements 3, 7, 11)
@@ -94,10 +94,10 @@ exit_zones:
     approach: "W"
     expected_direction: [-0.98, -0.18]
     points:
-      - [10, 395]
-      - [200, 390]
-      - [200, 458]
-      - [10, 458]
+      - [10, 452]
+      - [260, 452]
+      - [260, 500]
+      - [10, 500]
 
   # Upper-right highway outbound (movements 4, 8, 12)
   - id: "N_exit"

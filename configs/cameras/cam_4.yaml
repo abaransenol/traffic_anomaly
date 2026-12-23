@@ -77,10 +77,10 @@ exit_zones:
     approach: "NE"
     expected_direction: [0.90, -0.44]
     points:
-      - [870, 130]
-      - [1240, 240]
-      - [1190, 330]
-      - [855, 225]
+      - [870, 178]
+      - [1240, 255]
+      - [1190, 335]
+      - [855, 245]
 
   - id: "SE_exit"
     role: "exit"
@@ -99,10 +99,10 @@ exit_zones:
     approach: "SW"
     expected_direction: [-0.88, 0.47]
     points:
-      - [0, 278]
-      - [235, 225]
-      - [240, 430]
-      - [0, 450]
+      - [0, 270]
+      - [235, 220]
+      - [240, 365]
+      - [0, 385]
 
 lane_regions: []
 

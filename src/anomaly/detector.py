@@ -1,4 +1,4 @@
-"""Duran araç (stalled vehicle) ve kaza (crash) anomali tespiti."""
+"""Duran araç (stalled vehicle), kaza (crash) ve kural dışı hareket anomali tespiti."""
 
 from __future__ import annotations
 
@@ -23,14 +23,25 @@ REQUIRED_COLUMNS = {"frame_id", "timestamp_sec", "track_id", "x1", "y1", "x2", "
 class AnomalyConfig:
     """Anomali tespiti eşik değerleri (kameraya ve FPS'e göre ayarlanabilir)."""
 
-    stall_min_duration_sec: float = 5.0
-    stall_max_disp_px: float = 25.0
+    # Stalled vehicle parameters
+    stall_min_duration_sec: float = 45.0
+    stall_max_disp_px: float = 18.0
+    stall_min_frames: int = 20
+    stall_require_prior_motion: bool = True
+    stall_prior_min_disp_px: float = 25.0
 
-    crash_iou_thresh: float = 0.25
-    crash_min_overlap_frames: int = 2
-    crash_post_window_sec: float = 3.0
-    crash_post_max_disp_px: float = 35.0
+    # Crash parameters (overlap + prior approach + both vehicles stationary post-impact)
+    crash_iou_thresh: float = 0.40
+    crash_min_overlap_frames: int = 5
+    crash_pre_window_sec: float = 3.0
+    crash_pre_min_disp_px: float = 30.0
+    crash_post_window_sec: float = 5.0
+    crash_post_max_disp_px: float = 20.0
+    crash_post_min_frames: int = 8
+    crash_require_both_stopped: bool = True
 
+    # ROI & spatial integration
+    require_in_roi: bool = True
     include_unusual_movements: bool = True
 
 
@@ -42,7 +53,9 @@ class AnomalyResult:
     summary: dict
 
 
-def _compute_iou(box_a: tuple[float, float, float, float], box_b: tuple[float, float, float, float]) -> float:
+def _compute_iou(
+    box_a: tuple[float, float, float, float], box_b: tuple[float, float, float, float]
+) -> float:
     """İki bounding box (x1, y1, x2, y2) arasındaki IoU değerini döndürür."""
     ax1, ay1, ax2, ay2 = box_a
     bx1, by1, bx2, by2 = box_b
@@ -72,7 +85,7 @@ class AnomalyDetector:
         self.config = config or AnomalyConfig()
 
     def analyze_csv(self, tracks_csv: str | Path) -> AnomalyResult:
-        df = pd.read_csv(tracks_csv)
+        df = pd.read_csv(tracks_csv, low_memory=False)
         return self.analyze_tracks(df)
 
     def analyze_tracks(self, tracks_df: pd.DataFrame) -> AnomalyResult:
@@ -85,15 +98,22 @@ class AnomalyDetector:
             return AnomalyResult(alerts_df=empty_df, summary=self._build_summary(empty_df))
 
         df = tracks_df.sort_values(["frame_id", "track_id"]).reset_index(drop=True)
-        alerts: list[dict] = []
 
-        alerts.extend(self._detect_stalled_vehicles(df))
-        alerts.extend(self._detect_crashes(df))
+        # Restrict stalled/crash analysis to active roadway ROI when available
+        if self.config.require_in_roi and "in_roi" in df.columns:
+            roi_mask = df["in_roi"].astype(str).str.lower().isin(["true", "1", "yes"])
+            roi_df = df[roi_mask].reset_index(drop=True)
+        else:
+            roi_df = df
+
+        alerts: list[dict] = []
+        if not roi_df.empty:
+            alerts.extend(self._detect_stalled_vehicles(roi_df))
+            alerts.extend(self._detect_crashes(roi_df))
 
         if self.config.include_unusual_movements and "is_unusual" in df.columns:
             alerts.extend(self._collect_unusual_movements(df))
 
-        # Zaman sırasına göre sırala ve alert_id ata
         alerts.sort(key=lambda a: (a["start_time_sec"], a["alert_type"]))
         for idx, alert in enumerate(alerts, start=1):
             alert["alert_id"] = idx
@@ -102,7 +122,7 @@ class AnomalyDetector:
         return AnomalyResult(alerts_df=alerts_df, summary=self._build_summary(alerts_df))
 
     def _detect_stalled_vehicles(self, df: pd.DataFrame) -> list[dict]:
-        """Belirli süre boyunca çok az yer değiştiren araçları bulur."""
+        """Belirli süre boyunca ROI içinde hareketsiz kalan araçları bulur."""
         cfg = self.config
         found: list[dict] = []
 
@@ -113,11 +133,12 @@ class AnomalyDetector:
             cxs = grp["cx"].to_numpy(dtype=float)
             cys = grp["cy"].to_numpy(dtype=float)
 
-            if len(grp) < 2:
+            n = len(grp)
+            if n < max(2, cfg.stall_min_frames):
+                continue
+            if (times[-1] - times[0]) < cfg.stall_min_duration_sec:
                 continue
 
-            # Kayan pencere: her başlangıç noktasından itibaren en az stall_min_duration_sec bak
-            n = len(grp)
             i = 0
             while i < n:
                 j = i
@@ -126,20 +147,34 @@ class AnomalyDetector:
                 if j >= n:
                     break
 
-                # [i..j] aralığındaki maksimum yer değiştirme (ilk noktaya göre)
+                if (j - i + 1) < cfg.stall_min_frames:
+                    i += 1
+                    continue
+
                 dx = cxs[i : j + 1] - cxs[i]
                 dy = cys[i : j + 1] - cys[i]
                 max_disp = float(np.max(np.hypot(dx, dy)))
 
                 if max_disp <= cfg.stall_max_disp_px:
-                    # Araç hala duruyorsa pencereyi sonuna kadar uzat
                     end_idx = j
                     while end_idx + 1 < n:
-                        next_disp = float(np.hypot(cxs[end_idx + 1] - cxs[i], cys[end_idx + 1] - cys[i]))
+                        next_disp = float(
+                            np.hypot(cxs[end_idx + 1] - cxs[i], cys[end_idx + 1] - cys[i])
+                        )
                         if next_disp <= cfg.stall_max_disp_px:
                             end_idx += 1
                         else:
                             break
+
+                    # Filter permanently parked roadside objects if prior motion is required
+                    prior_disp = (
+                        float(np.max(np.hypot(cxs[: i + 1] - cxs[i], cys[: i + 1] - cys[i])))
+                        if i > 0
+                        else 0.0
+                    )
+                    if cfg.stall_require_prior_motion and prior_disp < cfg.stall_prior_min_disp_px:
+                        i = end_idx + 1
+                        continue
 
                     duration = float(times[end_idx] - times[i])
                     found.append(
@@ -152,8 +187,8 @@ class AnomalyDetector:
                             "start_time_sec": round(float(times[i]), 3),
                             "end_time_sec": round(float(times[end_idx]), 3),
                             "duration_sec": round(duration, 3),
-                            "confidence": round(min(1.0, 0.6 + 0.04 * duration), 3),
-                            "details": f"max_disp={max_disp:.1f}px",
+                            "confidence": round(min(1.0, 0.55 + 0.008 * duration), 3),
+                            "details": f"max_disp={max_disp:.1f}px;prior_disp={prior_disp:.1f}px",
                         }
                     )
                     i = end_idx + 1
@@ -163,11 +198,10 @@ class AnomalyDetector:
         return found
 
     def _detect_crashes(self, df: pd.DataFrame) -> list[dict]:
-        """İki aracın yüksek IoU ile çakışıp sonrasında durgun kalmasını kaza olarak işaretler."""
+        """Hareketli yaklaşma + yüksek IoU çakışması + sonrasında durgun kalma ile kaza tespiti."""
         cfg = self.config
         pair_hits: dict[tuple[int, int], list[tuple[int, float, float]]] = {}
 
-        # Kare kare ikişerli IoU kontrolü
         for frame_id, grp in df.groupby("frame_id", sort=True):
             if len(grp) < 2:
                 continue
@@ -176,10 +210,20 @@ class AnomalyDetector:
             for a in range(n):
                 id_a = int(rows[a, 0])
                 t_a = float(rows[a, 1])
-                box_a = (float(rows[a, 2]), float(rows[a, 3]), float(rows[a, 4]), float(rows[a, 5]))
+                box_a = (
+                    float(rows[a, 2]),
+                    float(rows[a, 3]),
+                    float(rows[a, 4]),
+                    float(rows[a, 5]),
+                )
                 for b in range(a + 1, n):
                     id_b = int(rows[b, 0])
-                    box_b = (float(rows[b, 2]), float(rows[b, 3]), float(rows[b, 4]), float(rows[b, 5]))
+                    box_b = (
+                        float(rows[b, 2]),
+                        float(rows[b, 3]),
+                        float(rows[b, 4]),
+                        float(rows[b, 5]),
+                    )
                     iou = _compute_iou(box_a, box_b)
                     if iou >= cfg.crash_iou_thresh:
                         key = (min(id_a, id_b), max(id_a, id_b))
@@ -196,24 +240,42 @@ class AnomalyDetector:
             end_frame, end_time, _ = hits[-1]
             max_iou = max(h[2] for h in hits)
 
-            # Çakışma sonrası araçların yer değiştirmesi düşük mü?
             stopped_count = 0
+            approached_count = 0
             for tid in (id_a, id_b):
                 tgrp = by_track.get(tid)
                 if tgrp is None:
                     continue
+
+                # Check motion prior to overlap (avoids flagging two already-parked vehicles)
+                pre = tgrp[
+                    (tgrp["timestamp_sec"] >= start_time - cfg.crash_pre_window_sec)
+                    & (tgrp["timestamp_sec"] <= start_time)
+                ]
+                if len(pre) >= 2:
+                    pre_dx = pre["cx"].to_numpy(dtype=float) - float(pre["cx"].iloc[-1])
+                    pre_dy = pre["cy"].to_numpy(dtype=float) - float(pre["cy"].iloc[-1])
+                    if float(np.max(np.hypot(pre_dx, pre_dy))) >= cfg.crash_pre_min_disp_px:
+                        approached_count += 1
+
+                # Check low displacement right after overlap
                 post = tgrp[
                     (tgrp["timestamp_sec"] >= start_time)
                     & (tgrp["timestamp_sec"] <= start_time + cfg.crash_post_window_sec)
                 ]
-                if len(post) < 2:
+                if len(post) < cfg.crash_post_min_frames:
+                    continue
+                if (float(post["timestamp_sec"].iloc[-1]) - float(post["timestamp_sec"].iloc[0])) < (
+                    cfg.crash_post_window_sec * 0.5
+                ):
                     continue
                 dx = post["cx"].to_numpy(dtype=float) - float(post["cx"].iloc[0])
                 dy = post["cy"].to_numpy(dtype=float) - float(post["cy"].iloc[0])
                 if float(np.max(np.hypot(dx, dy))) <= cfg.crash_post_max_disp_px:
                     stopped_count += 1
 
-            if stopped_count >= 1:
+            min_stopped = 2 if cfg.crash_require_both_stopped else 1
+            if stopped_count >= min_stopped and approached_count >= 1:
                 found.append(
                     {
                         "alert_id": 0,
@@ -233,7 +295,8 @@ class AnomalyDetector:
 
     def _collect_unusual_movements(self, df: pd.DataFrame) -> list[dict]:
         """Spatial Analysis (Bahri) modülünün işaretlediği kural dışı hareketleri ekler."""
-        unusual = df[df["is_unusual"].astype(bool)]
+        mask = df["is_unusual"].astype(str).str.lower().isin(["true", "1", "yes"])
+        unusual = df[mask]
         if unusual.empty:
             return []
 
@@ -242,7 +305,9 @@ class AnomalyDetector:
             grp = grp.sort_values("frame_id")
             start_t = float(grp["timestamp_sec"].iloc[0])
             end_t = float(grp["timestamp_sec"].iloc[-1])
-            reason = str(grp["unusual_reasons"].iloc[0]) if "unusual_reasons" in grp.columns else ""
+            reason = (
+                str(grp["unusual_reasons"].iloc[0]) if "unusual_reasons" in grp.columns else ""
+            )
             found.append(
                 {
                     "alert_id": 0,

@@ -19,10 +19,10 @@ entry_zones:
     approach: "N"
     expected_direction: [-0.25, 0.97]
     points:
-      - [420, 315]
-      - [870, 315]
-      - [880, 560]
-      - [290, 550]
+      - [420, 295]
+      - [980, 295]
+      - [940, 560]
+      - [250, 550]
 
 exit_zones:
   # Movement 1: right turn (exits left)
@@ -30,36 +30,33 @@ exit_zones:
     role: "exit"
     lane_id: "W_out"
     approach: "W"
-    expected_direction: [-0.96, 0.28]
     points:
-      - [5, 530]
-      - [260, 540]
-      - [260, 740]
-      - [5, 740]
+      - [5, 520]
+      - [290, 530]
+      - [290, 760]
+      - [5, 760]
 
   # Movement 2: straight through (exits bottom)
   - id: "S_exit"
     role: "exit"
     lane_id: "S_out"
     approach: "S"
-    expected_direction: [-0.30, 0.95]
     points:
-      - [300, 760]
-      - [820, 760]
-      - [820, 1060]
-      - [260, 1060]
+      - [240, 700]
+      - [860, 700]
+      - [860, 1070]
+      - [180, 1070]
 
   # Movement 3: left turn (exits right)
   - id: "E_exit"
     role: "exit"
     lane_id: "E_out"
     approach: "E"
-    expected_direction: [0.95, 0.31]
     points:
-      - [1020, 620]
-      - [1860, 620]
-      - [1860, 960]
-      - [1020, 960]
+      - [940, 600]
+      - [1890, 600]
+      - [1890, 990]
+      - [940, 990]
 
 lane_regions: []
 

@@ -33,25 +33,25 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--stall-min-sec",
         type=float,
-        default=5.0,
+        default=45.0,
         help="Minimum stationary duration (seconds) to flag a stalled vehicle.",
     )
     parser.add_argument(
         "--stall-max-disp-px",
         type=float,
-        default=25.0,
+        default=18.0,
         help="Maximum displacement (pixels) allowed for a stalled vehicle.",
     )
     parser.add_argument(
         "--crash-iou-thresh",
         type=float,
-        default=0.25,
+        default=0.40,
         help="Minimum bounding box IoU overlap to consider a potential crash.",
     )
     parser.add_argument(
         "--crash-min-frames",
         type=int,
-        default=2,
+        default=5,
         help="Minimum overlapping frames required for a crash alert.",
     )
     parser.add_argument(

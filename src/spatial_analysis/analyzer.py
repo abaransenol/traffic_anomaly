@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+import cv2
 import numpy as np
 import pandas as pd
 
@@ -18,6 +19,7 @@ from .geometry import (
     path_length,
     point_in_polygon,
     signed_turn_angle_deg,
+    to_contour,
     vector_angle_diff_deg,
     vector_norm,
 )
@@ -54,6 +56,32 @@ def _find_matching_region(
     return None
 
 
+def _find_matching_precomputed(
+    pt: tuple[float, float],
+    compiled: list[tuple[PolygonRegion, np.ndarray, tuple[float, float, float, float]]],
+) -> Optional[PolygonRegion]:
+    """Fast point-in-polygon check with AABB reject and precomputed OpenCV contours."""
+    x, y = pt
+    for region, contour, (min_x, min_y, max_x, max_y) in compiled:
+        if x < min_x or x > max_x or y < min_y or y > max_y:
+            continue
+        if cv2.pointPolygonTest(contour, pt, False) >= 0:
+            return region
+    return None
+
+
+def _compile_regions(
+    regions: list[PolygonRegion],
+) -> list[tuple[PolygonRegion, np.ndarray, tuple[float, float, float, float]]]:
+    compiled = []
+    for r in regions:
+        contour = to_contour(r.points)
+        xs = [p[0] for p in r.points]
+        ys = [p[1] for p in r.points]
+        compiled.append((r, contour, (min(xs), min(ys), max(xs), max(ys))))
+    return compiled
+
+
 def _first_persistent_hit(
     zone_ids: list[Optional[str]], min_hits: int
 ) -> tuple[Optional[str], Optional[int]]:
@@ -61,13 +89,14 @@ def _first_persistent_hit(
     counts: dict[str, int] = defaultdict(int)
     first_idx: dict[str, int] = {}
     for idx, zone_id in enumerate(zone_ids):
-        if zone_id is None:
+        if zone_id is None or pd.isna(zone_id):
             continue
-        if zone_id not in first_idx:
-            first_idx[zone_id] = idx
-        counts[zone_id] += 1
-        if counts[zone_id] >= min_hits:
-            return zone_id, first_idx[zone_id]
+        zone_str = str(zone_id)
+        if zone_str not in first_idx:
+            first_idx[zone_str] = idx
+        counts[zone_str] += 1
+        if counts[zone_str] >= min_hits:
+            return zone_str, first_idx[zone_str]
     return None, None
 
 
@@ -83,10 +112,11 @@ def _last_persistent_hit(
     start_idx = 0 if start_after_idx is None else start_after_idx
     for idx in range(start_idx, len(zone_ids)):
         zone_id = zone_ids[idx]
-        if zone_id is None:
+        if zone_id is None or pd.isna(zone_id):
             continue
-        counts[zone_id] += 1
-        last_idx[zone_id] = idx
+        zone_str = str(zone_id)
+        counts[zone_str] += 1
+        last_idx[zone_str] = idx
 
     candidates = [
         (last_idx[z], z)
@@ -108,6 +138,17 @@ class SpatialMovementAnalyzer:
         self._entry_by_id = {r.id: r for r in config.entry_zones}
         self._exit_by_id = {r.id: r for r in config.exit_zones}
         self._lane_by_id = {r.id: r for r in config.lane_regions}
+        self._roi_contour = (
+            to_contour(config.roi_polygon) if config.roi_polygon is not None else None
+        )
+        self._compiled_lanes = _compile_regions(config.lane_regions)
+        self._compiled_entries = _compile_regions(config.entry_zones)
+        self._compiled_exits = _compile_regions(config.exit_zones)
+        self._compiled_directed = [
+            item
+            for item in (*self._compiled_entries, *self._compiled_exits, *self._compiled_lanes)
+            if item[0].expected_direction is not None
+        ]
 
     def analyze_csv(self, tracks_csv: str | Path) -> MovementAnalysisResult:
         """Load a tracking CSV produced by run_tracking.py and analyze all tracks."""
@@ -168,18 +209,18 @@ class SpatialMovementAnalyzer:
             pt = (float(x), float(y))
             in_roi = (
                 True
-                if self.config.roi_polygon is None
-                else point_in_polygon(pt, self.config.roi_polygon)
+                if self._roi_contour is None
+                else cv2.pointPolygonTest(self._roi_contour, pt, False) >= 0
             )
             in_roi_col.append(in_roi)
 
-            lane_region = _find_matching_region(pt, self.config.lane_regions)
+            lane_region = _find_matching_precomputed(pt, self._compiled_lanes)
             lane_id_col.append(lane_region.effective_lane_id if lane_region else None)
 
-            entry_region = _find_matching_region(pt, self.config.entry_zones)
+            entry_region = _find_matching_precomputed(pt, self._compiled_entries)
             entry_zone_col.append(entry_region.id if entry_region else None)
 
-            exit_region = _find_matching_region(pt, self.config.exit_zones)
+            exit_region = _find_matching_precomputed(pt, self._compiled_exits)
             exit_zone_col.append(exit_region.id if exit_region else None)
 
         annotated_df = sorted_df.copy()
@@ -395,20 +436,16 @@ class SpatialMovementAnalyzer:
         min_pts = max(2, rules.min_heading_points_for_wrong_way)
         min_region_disp = max(15.0, rules.min_displacement_px * 0.4)
 
-        directed_regions = [
-            r
-            for r in (
-                *self.config.entry_zones,
-                *self.config.exit_zones,
-                *self.config.lane_regions,
-            )
-            if r.expected_direction is not None
-        ]
-        if not directed_regions:
+        if not self._compiled_directed:
             return False
 
-        for region in directed_regions:
-            inside_pts = [pt for pt in points if point_in_polygon(pt, region.points)]
+        for region, contour, (min_x, min_y, max_x, max_y) in self._compiled_directed:
+            inside_pts = [
+                pt
+                for pt in points
+                if (min_x <= pt[0] <= max_x and min_y <= pt[1] <= max_y)
+                and cv2.pointPolygonTest(contour, pt, False) >= 0
+            ]
             if len(inside_pts) < min_pts:
                 continue
 

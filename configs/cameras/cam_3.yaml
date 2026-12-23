@@ -13,41 +13,41 @@ roi_polygon:
   - [1, 629]
 
 entry_zones:
-  # Movement 1: highway through (right -> left)
+  # Movement 1: highway through (right -> left, upper lane)
   - id: "E_hwy_entry"
     role: "entry"
     lane_id: "E_hwy_in"
     approach: "E_hwy"
     expected_direction: [-0.99, 0.16]
     points:
-      - [1020, 125]
-      - [1270, 100]
-      - [1270, 175]
-      - [1020, 200]
+      - [940, 175]
+      - [1270, 145]
+      - [1270, 222]
+      - [940, 245]
 
-  # Movement 2: highway through (left -> right)
+  # Movement 2: highway through (left -> right, middle lane)
   - id: "W_hwy_entry"
     role: "entry"
     lane_id: "W_hwy_in"
     approach: "W_hwy"
     expected_direction: [0.98, -0.18]
     points:
-      - [10, 365]
-      - [240, 330]
-      - [240, 415]
-      - [10, 445]
+      - [10, 422]
+      - [260, 392]
+      - [260, 452]
+      - [10, 476]
 
-  # Movement 3: highway off-ramp (left -> right)
+  # Movement 3: highway off-ramp (left -> right, bottom lane)
   - id: "Off_entry"
     role: "entry"
     lane_id: "Off_in"
     approach: "Off"
     expected_direction: [1.0, 0.02]
     points:
-      - [10, 455]
-      - [240, 445]
-      - [240, 520]
-      - [10, 535]
+      - [10, 478]
+      - [260, 468]
+      - [260, 540]
+      - [10, 555]
 
   # Movement 4: highway on-ramp (right -> merges onto W->E highway)
   - id: "Ramp_entry"
@@ -56,35 +56,35 @@ entry_zones:
     approach: "Ramp"
     expected_direction: [-1.0, 0.0]
     points:
-      - [990, 420]
-      - [1265, 420]
-      - [1265, 470]
-      - [990, 470]
+      - [960, 418]
+      - [1270, 418]
+      - [1270, 475]
+      - [960, 475]
 
 exit_zones:
-  # Movement 1 exit (left)
+  # Movement 1 exit (left, upper lane)
   - id: "W_hwy_exit"
     role: "exit"
     lane_id: "W_hwy_out"
     approach: "W_hwy"
     expected_direction: [-0.99, 0.16]
     points:
-      - [10, 250]
-      - [220, 225]
-      - [220, 315]
-      - [10, 345]
+      - [10, 340]
+      - [260, 310]
+      - [260, 390]
+      - [10, 420]
 
-  # Movement 2 exit (right)
+  # Movement 2 & merged Movement 4 exit (right, lower highway lane)
   - id: "E_hwy_exit"
     role: "exit"
     lane_id: "E_hwy_out"
     approach: "E_hwy"
     expected_direction: [0.98, -0.18]
     points:
-      - [1030, 210]
-      - [1270, 185]
-      - [1270, 265]
-      - [1030, 290]
+      - [980, 245]
+      - [1270, 224]
+      - [1270, 295]
+      - [980, 318]
 
   # Movement 3 exit (lower right)
   - id: "Off_exit"
@@ -93,22 +93,22 @@ exit_zones:
     approach: "Off"
     expected_direction: [1.0, 0.02]
     points:
-      - [980, 478]
-      - [1265, 478]
-      - [1265, 535]
-      - [980, 535]
+      - [960, 478]
+      - [1270, 478]
+      - [1270, 545]
+      - [960, 545]
 
-  # Movement 4 exit (merge onto highway)
+  # Movement 4 exit (on-ramp curve before merging into through lane)
   - id: "Merge_exit"
     role: "exit"
     lane_id: "Merge_out"
     approach: "Merge"
-    expected_direction: [0.80, -0.60]
+    expected_direction: [0.75, -0.66]
     points:
-      - [650, 305]
-      - [850, 275]
-      - [850, 375]
-      - [650, 395]
+      - [650, 365]
+      - [830, 355]
+      - [830, 435]
+      - [650, 435]
 
 lane_regions: []
 
@@ -117,6 +117,7 @@ allowed_movements:
   - {id: "2", entry_lane: "W_hwy_in", exit_lane: "E_hwy_out", movement_type: "straight", allowed: true}
   - {id: "3", entry_lane: "Off_in",   exit_lane: "Off_out",   movement_type: "straight", allowed: true}
   - {id: "4", entry_lane: "Ramp_in",  exit_lane: "Merge_out", movement_type: "right",    allowed: true}
+  - {id: "4", entry_lane: "Ramp_in",  exit_lane: "E_hwy_out", movement_type: "right",    allowed: true}
 
 rules:
   min_track_points: 5

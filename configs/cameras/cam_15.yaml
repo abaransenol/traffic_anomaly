@@ -13,54 +13,54 @@ roi_polygon:
   - [2, 1074]
 
 entry_zones:
-  # Movement 1: upper-left -> lower-right
+  # Movement 1: upper-left -> lower-right (near/lower lane)
   - id: "NW_entry"
     role: "entry"
     lane_id: "NW_in"
     approach: "NW"
     expected_direction: [0.90, 0.44]
     points:
-      - [360, 250]
-      - [640, 220]
-      - [640, 390]
-      - [360, 420]
+      - [220, 270]
+      - [680, 355]
+      - [680, 495]
+      - [220, 395]
 
-  # Movement 2: lower-right -> upper-left
+  # Movement 2: lower-right -> upper-left (far/upper lane)
   - id: "SE_entry"
     role: "entry"
     lane_id: "SE_in"
     approach: "SE"
     expected_direction: [-0.90, -0.44]
     points:
-      - [1400, 350]
-      - [1860, 400]
-      - [1860, 620]
-      - [1400, 560]
+      - [1280, 330]
+      - [1880, 415]
+      - [1880, 535]
+      - [1280, 445]
 
 exit_zones:
-  # Movement 1 exit (lower right)
+  # Movement 1 exit (lower right, near/lower lane)
   - id: "SE_exit"
     role: "exit"
     lane_id: "SE_out"
     approach: "SE"
     expected_direction: [0.90, 0.44]
     points:
-      - [1180, 590]
-      - [1680, 640]
-      - [1680, 880]
-      - [1180, 800]
+      - [1150, 575]
+      - [1880, 730]
+      - [1880, 960]
+      - [1150, 785]
 
-  # Movement 2 exit (upper left)
+  # Movement 2 exit (upper left, far/upper lane)
   - id: "NW_exit"
     role: "exit"
     lane_id: "NW_out"
     approach: "NW"
     expected_direction: [-0.90, -0.44]
     points:
-      - [660, 210]
-      - [980, 230]
-      - [980, 370]
-      - [660, 350]
+      - [360, 170]
+      - [980, 225]
+      - [980, 315]
+      - [360, 255]
 
 lane_regions: []
 
